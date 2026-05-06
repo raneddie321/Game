@@ -1,0 +1,2249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Viking Stars - Created by Yuval House</title>
+  <style>
+    :root {
+      --primary: #ffcc00;
+      --secondary: #ff3300;
+      --bg: #0b0e14;
+    }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #f4ead7;
+      touch-action: none;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      padding: 20px;
+    }
+
+    .top-bars {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      width: 265px;
+    }
+
+    .bar-wrap {
+      background: rgba(0,0,0,0.68);
+      border: 3px solid #222;
+      border-radius: 14px;
+      height: 28px;
+      margin-bottom: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.35);
+    }
+
+    .bar {
+      height: 100%;
+      width: 100%;
+      transition: width 0.1s ease-out;
+    }
+
+    #healthBar {
+      background: linear-gradient(90deg, #19c719, #55ff55);
+      box-shadow: inset 0 -4px rgba(0,0,0,0.22);
+    }
+
+    #manaBar {
+      background: linear-gradient(90deg, #1b55ff, #39dcff);
+      box-shadow: inset 0 -4px rgba(0,0,0,0.22);
+    }
+
+    #lootBar {
+      background: linear-gradient(90deg, #a00000, #ff2020);
+      box-shadow: inset 0 -4px rgba(0,0,0,0.22);
+      width: 0%;
+    }
+
+    .bar-label {
+      position: relative;
+      top: -24px;
+      height: 0;
+      text-align: center;
+      font-weight: 900;
+      color: white;
+      font-size: 13px;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .top-right {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      text-align: right;
+      font-weight: 900;
+      font-size: 22px;
+      color: var(--primary);
+      text-shadow: 3px 3px 0 #000;
+      line-height: 1.35;
+    }
+
+    #taskBox {
+      position: absolute;
+      top: 146px;
+      left: 20px;
+      max-width: min(470px, calc(100vw - 40px));
+      background: rgba(255, 204, 0, 0.94);
+      color: #000;
+      padding: 10px 16px;
+      font-weight: 900;
+      border-radius: 0 22px 22px 0;
+      box-shadow: 4px 4px 0 rgba(0,0,0,0.35);
+    }
+
+    #prompt {
+      position: absolute;
+      left: 50%;
+      bottom: 168px;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.95);
+      color: #111;
+      padding: 12px 18px;
+      border-radius: 18px;
+      font-weight: 900;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.35);
+      display: none;
+      text-align: center;
+    }
+
+    #lookHint {
+      position: absolute;
+      left: 50%;
+      top: 78px;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.48);
+      color: #fff4c4;
+      padding: 8px 14px;
+      border-radius: 18px;
+      font-weight: 900;
+      text-shadow: 2px 2px 0 #000;
+      opacity: 0.9;
+      text-align: center;
+    }
+
+    #aimReticle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 38px;
+      height: 38px;
+      margin-left: -19px;
+      margin-top: -19px;
+      border: 3px solid rgba(255, 204, 0, 0.95);
+      border-radius: 50%;
+      box-shadow: 0 0 14px rgba(255, 60, 0, 0.85), inset 0 0 12px rgba(255, 60, 0, 0.5);
+      opacity: 1;
+      transform: scale(1);
+      transition: transform 0.08s;
+    }
+
+    #aimReticle::before,
+    #aimReticle::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 204, 0, 0.95);
+      box-shadow: 0 0 8px rgba(255, 60, 0, 0.75);
+    }
+
+    #aimReticle::before {
+      left: 50%;
+      top: -11px;
+      width: 4px;
+      height: 60px;
+      transform: translateX(-50%);
+    }
+
+    #aimReticle::after {
+      top: 50%;
+      left: -11px;
+      width: 60px;
+      height: 4px;
+      transform: translateY(-50%);
+    }
+
+    #abilities {
+      position: absolute;
+      left: 50%;
+      bottom: 26px;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 9px;
+      pointer-events: none;
+    }
+
+    .ability {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      border: 3px solid rgba(255,255,255,0.7);
+      background: linear-gradient(145deg, rgba(30,20,65,0.95), rgba(5,5,8,0.9));
+      box-shadow: 0 7px 0 rgba(0,0,0,0.45), 0 0 18px rgba(155,92,255,0.35);
+      overflow: hidden;
+      position: relative;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 1000;
+      color: white;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .ability span {
+      position: relative;
+      z-index: 2;
+      padding: 4px;
+    }
+
+    .ability strong {
+      display: block;
+      font-size: 18px;
+      color: #ffde55;
+      line-height: 1;
+      margin-bottom: 3px;
+    }
+
+    .ability .cooldown {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      transform: scaleY(0);
+      transform-origin: bottom;
+      z-index: 1;
+    }
+
+    .ability .mana-cost {
+      position: absolute;
+      right: 4px;
+      bottom: 3px;
+      z-index: 3;
+      font-size: 10px;
+      color: #53e3ff;
+    }
+
+    #message {
+      position: absolute;
+      left: 50%;
+      top: 22%;
+      transform: translate(-50%, -50%);
+      width: 90vw;
+      text-align: center;
+      font-size: clamp(32px, 7vw, 68px);
+      font-weight: 1000;
+      color: var(--primary);
+      text-shadow: 5px 5px 0 #000, 0 0 20px #ff3300;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(255,204,0,0.35), transparent 25%),
+        linear-gradient(135deg, #111b46, #781212 48%, #f59b18);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 22px;
+    }
+
+    .home-card {
+      background: rgba(0,0,0,0.86);
+      padding: clamp(28px, 7vw, 52px);
+      border-radius: 40px;
+      border: 8px solid var(--primary);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.55), inset 0 0 30px rgba(255,60,0,0.12);
+      max-width: 720px;
+      width: min(92vw, 720px);
+    }
+
+    .author-tag {
+      font-size: 20px;
+      color: var(--primary);
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+      font-weight: 900;
+    }
+
+    h1 {
+      font-size: clamp(46px, 10vw, 78px);
+      margin: 10px 0;
+      text-transform: uppercase;
+      font-style: italic;
+      color: white;
+      line-height: 0.92;
+      text-shadow: 7px 7px 0 var(--secondary);
+    }
+
+    p {
+      color: #d9d9d9;
+      font-weight: 650;
+      line-height: 1.45;
+    }
+
+    .play-btn {
+      background: #44ff44;
+      border: none;
+      padding: 18px 54px;
+      font-size: 30px;
+      font-weight: 1000;
+      color: white;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 10px 0 #228822;
+      transition: transform 0.1s, box-shadow 0.1s, filter 0.1s;
+      margin-top: 24px;
+    }
+
+    .play-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .play-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 5px 0 #228822;
+    }
+
+    #mobileControls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: none;
+    }
+
+    #lookPad {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 66vw;
+      height: 76vh;
+      pointer-events: auto;
+    }
+
+    #joystickBase {
+      position: absolute;
+      left: 42px;
+      bottom: 48px;
+      width: 145px;
+      height: 145px;
+      background: rgba(255,255,255,0.1);
+      border: 5px solid rgba(255,255,255,0.32);
+      border-radius: 50%;
+      pointer-events: auto;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+
+    #joystickKnob {
+      position: absolute;
+      left: 42px;
+      top: 42px;
+      width: 61px;
+      height: 61px;
+      background: white;
+      border-radius: 50%;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+    }
+
+    .mobile-btn {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 1000;
+      color: white;
+      text-shadow: 2px 2px 0 #000;
+      border: 5px solid white;
+      box-shadow: 0 7px 0 rgba(0,0,0,0.42), 0 15px 30px rgba(0,0,0,0.35);
+    }
+
+    #attackBtn {
+      right: 38px;
+      bottom: 42px;
+      width: 116px;
+      height: 116px;
+      background: radial-gradient(circle, #ff4500, #9f1200);
+    }
+
+    #interactBtn {
+      right: 54px;
+      bottom: 172px;
+      width: 82px;
+      height: 82px;
+      background: radial-gradient(circle, #3388ff, #123b9f);
+      font-size: 12px;
+    }
+
+    #mobileSpellButtons {
+      position: absolute;
+      right: 160px;
+      bottom: 42px;
+      display: grid;
+      grid-template-columns: repeat(3, 54px);
+      gap: 7px;
+      pointer-events: auto;
+    }
+
+    .spell-touch {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      border: 3px solid white;
+      background: radial-gradient(circle, #7b37ff, #241058);
+      color: white;
+      font-weight: 1000;
+      font-size: 10px;
+      text-shadow: 2px 2px 0 #000;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.45);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (pointer: coarse), (max-width: 820px) {
+      #mobileControls {
+        display: block;
+      }
+
+      .top-bars {
+        width: 212px;
+      }
+
+      .top-right {
+        font-size: 18px;
+      }
+
+      #taskBox {
+        top: 134px;
+        font-size: 12px;
+        max-width: 285px;
+      }
+
+      #prompt {
+        bottom: 290px;
+        font-size: 13px;
+      }
+
+      #lookHint {
+        top: 72px;
+        font-size: 12px;
+      }
+
+      #aimReticle {
+        width: 30px;
+        height: 30px;
+        margin-left: -15px;
+        margin-top: -15px;
+      }
+
+      #abilities {
+        display: none;
+      }
+    }
+
+    @media (max-width: 560px) {
+      #joystickBase {
+        left: 20px;
+        bottom: 30px;
+        width: 122px;
+        height: 122px;
+      }
+
+      #joystickKnob {
+        left: 35px;
+        top: 35px;
+        width: 52px;
+        height: 52px;
+      }
+
+      #attackBtn {
+        right: 20px;
+        bottom: 30px;
+        width: 96px;
+        height: 96px;
+      }
+
+      #interactBtn {
+        right: 30px;
+        bottom: 140px;
+        width: 72px;
+        height: 72px;
+      }
+
+      #mobileSpellButtons {
+        right: 122px;
+        bottom: 30px;
+        grid-template-columns: repeat(3, 48px);
+        gap: 5px;
+      }
+
+      .spell-touch {
+        width: 48px;
+        height: 48px;
+        font-size: 9px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="startScreen" class="screen">
+    <div class="home-card">
+      <div class="author-tag">CREATED BY YUVAL HOUSE</div>
+      <h1>VIKING<br>STARS</h1>
+      <p>Brawl-style Viking action with swords, cars, a big city map, missions, magic powers, and smoother performance.</p>
+      <p><b>Desktop:</b> Click the game once to lock the mouse. Move mouse freely to look up, down, left, and right like Minecraft/Fortnite. WASD moves relative to the camera, click/Space attacks, E interacts, 1-6 casts spells.<br><b>Mobile:</b> joystick moves, drag the right side to look around, HIT attacks, STEAL interacts, spell buttons cast powers.</p>
+      <button id="startBtn" class="play-btn">PLAY</button>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div class="top-bars">
+      <div class="bar-wrap">
+        <div id="healthBar" class="bar"></div>
+        <div id="healthText" class="bar-label">HEALTH 220</div>
+      </div>
+      <div class="bar-wrap">
+        <div id="manaBar" class="bar"></div>
+        <div id="manaText" class="bar-label">MANA 120</div>
+      </div>
+      <div class="bar-wrap">
+        <div id="lootBar" class="bar"></div>
+        <div id="lootText" class="bar-label">LOOT $0</div>
+      </div>
+    </div>
+    <div id="taskBox">MISSION: STEAL 3 MALL ITEMS</div>
+    <div class="top-right">
+      <div>WAVE <span id="waveVal">1</span></div>
+      <div>GUARDS <span id="enemyVal">0</span></div>
+      <div>FPS <span id="fpsVal">60</span></div>
+    </div>
+    <div id="lookHint">Click to lock mouse. Look freely up/down/sideways.</div>
+    <div id="prompt">PRESS E TO INTERACT</div>
+    <div id="aimReticle"></div>
+    <div id="abilities"></div>
+    <div id="message">LEVEL UP!</div>
+  </div>
+
+  <div id="mobileControls">
+    <div id="lookPad"></div>
+    <div id="joystickBase"><div id="joystickKnob"></div></div>
+    <div id="attackBtn" class="mobile-btn">HIT</div>
+    <div id="interactBtn" class="mobile-btn">STEAL</div>
+    <div id="mobileSpellButtons"></div>
+  </div>
+
+  <div id="gameOverScreen" class="screen hidden">
+    <div class="home-card">
+      <h1>BUSTED</h1>
+      <p>Your Viking raid ended at the police prison.</p>
+      <button id="restartBtn" class="play-btn" style="background:var(--secondary); box-shadow:0 10px 0 #771100;">RETRY</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+    const PLAYER_SPEED = 17;
+    const CAR_SPEED = 40;
+    const ATTACK_RANGE = 5.8;
+    const MAX_HEALTH = 220;
+    const MAX_MANA = 120;
+    const WORLD_LIMIT = 105;
+    const TAU = Math.PI * 2;
+    const IS_TOUCH = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerpAngle = (a, b, t) => {
+      const diff = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+      return a + diff * t;
+    };
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x101827);
+    scene.fog = new THREE.FogExp2(0x101827, IS_TOUCH ? 0.018 : 0.014);
+
+    const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 950);
+    const renderer = new THREE.WebGLRenderer({ antialias: !IS_TOUCH, powerPreference: 'high-performance' });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, IS_TOUCH ? 1.15 : 1.45));
+    renderer.shadowMap.enabled = !IS_TOUCH;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    document.body.appendChild(renderer.domElement);
+
+    const clock = new THREE.Clock();
+
+    const enemies = [];
+    const cars = [];
+    const lootItems = [];
+    const particles = [];
+    const bloodDecals = [];
+    const spellProjectiles = [];
+    const keys = {};
+
+    let gameState = 'MENU';
+    let wave = 1;
+    let loot = 0;
+    let stolenItems = 0;
+    let killedGuards = 0;
+    let spellCasts = 0;
+    let spellKills = 0;
+    let carsStolen = 0;
+    let driveDistance = 0;
+    let missionIndex = 0;
+    let driveMode = false;
+    let currentCar = null;
+    let messageTimer = 0;
+    let attackFlash = 0;
+    let cameraYaw = 0;
+    let cameraPitch = 0.08;
+    let cameraDistance = 10.5;
+    let cameraShake = 0;
+    let pointerLookActive = false;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+    let rageTimer = 0;
+    let visitedMall = false;
+    let visitedPrison = false;
+    let visitedBank = false;
+    let visitedBlacksmith = false;
+    let cachedMissionText = '';
+    let fpsTimer = 0;
+    let fpsFrames = 0;
+
+    const player = {
+      mesh: null,
+      health: MAX_HEALTH,
+      mana: MAX_MANA,
+      attackCd: 0,
+      inv: 0
+    };
+
+    const joystick = { active: false, id: null, x: 0, y: 0 };
+    const lookTouch = { active: false, id: null, x: 0, y: 0 };
+
+    const ui = {
+      health: document.getElementById('healthBar'),
+      healthText: document.getElementById('healthText'),
+      mana: document.getElementById('manaBar'),
+      manaText: document.getElementById('manaText'),
+      loot: document.getElementById('lootBar'),
+      lootText: document.getElementById('lootText'),
+      task: document.getElementById('taskBox'),
+      wave: document.getElementById('waveVal'),
+      enemy: document.getElementById('enemyVal'),
+      fps: document.getElementById('fpsVal'),
+      msg: document.getElementById('message'),
+      hud: document.getElementById('hud'),
+      start: document.getElementById('startScreen'),
+      over: document.getElementById('gameOverScreen'),
+      prompt: document.getElementById('prompt'),
+      aim: document.getElementById('aimReticle'),
+      abilities: document.getElementById('abilities'),
+      mobileSpells: document.getElementById('mobileSpellButtons'),
+      lookHint: document.getElementById('lookHint')
+    };
+
+    const textures = {};
+    const materials = {};
+    const abilityEls = [];
+
+    const geometryCache = {
+      blood: new THREE.SphereGeometry(0.12, 5, 5),
+      spark: new THREE.BoxGeometry(0.12, 0.12, 0.12),
+      gold: new THREE.BoxGeometry(0.2, 0.2, 0.2),
+      wheel: new THREE.CylinderGeometry(0.46, 0.46, 0.42, 14)
+    };
+
+    const abilities = [
+      { key: '1', short: 'FIRE', name: 'Fireball', cost: 18, cooldown: 1.4, left: 0, cast: castFireball },
+      { key: '2', short: 'BOLT', name: 'Lightning', cost: 25, cooldown: 3.2, left: 0, cast: castLightning },
+      { key: '3', short: 'ICE', name: 'Ice Nova', cost: 28, cooldown: 4.2, left: 0, cast: castIceNova },
+      { key: '4', short: 'RAGE', name: 'Rage', cost: 35, cooldown: 9, left: 0, cast: castRage },
+      { key: '5', short: 'HEAL', name: 'Heal Rune', cost: 30, cooldown: 7, left: 0, cast: castHeal },
+      { key: '6', short: 'SMASH', name: 'Ground Smash', cost: 38, cooldown: 5.5, left: 0, cast: castGroundSmash }
+    ];
+
+    const missions = [
+      { text: 'STEAL 3 MALL ITEMS', target: 3, progress: () => stolenItems },
+      { text: 'VISIT THE POLICE PRISON', target: 1, progress: () => visitedPrison ? 1 : 0 },
+      { text: 'STEAL A CAR', target: 1, progress: () => carsStolen },
+      { text: 'CAST 5 SPELLS', target: 5, progress: () => spellCasts },
+      { text: 'DEFEAT 8 POLICE GUARDS', target: 8, progress: () => killedGuards },
+      { text: 'VISIT THE BANK', target: 1, progress: () => visitedBank ? 1 : 0 },
+      { text: 'EARN $700 LOOT', target: 700, progress: () => loot },
+      { text: 'DRIVE 300 METERS', target: 300, progress: () => Math.floor(driveDistance) },
+      { text: 'GET 5 SPELL KILLS', target: 5, progress: () => spellKills },
+      { text: 'VISIT THE BLACKSMITH', target: 1, progress: () => visitedBlacksmith ? 1 : 0 },
+      { text: 'SURVIVE AND REACH WAVE 5', target: 5, progress: () => wave }
+    ];
+
+    initTexturesAndMaterials();
+    initLights();
+    initWorld();
+    initAbilitiesUI();
+
+    player.mesh = createCharacter(0x3366ff, true);
+    player.mesh.position.set(0, 0, 10);
+    scene.add(player.mesh);
+
+    setupEvents();
+    animate();
+
+    function makeTexture(base, accent, type = 'noise', size = 192) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, size, size);
+
+      if (type === 'grass') {
+        for (let i = 0; i < 2600; i++) {
+          ctx.fillStyle = Math.random() < 0.5 ? accent : 'rgba(255,255,255,0.08)';
+          ctx.fillRect(Math.random() * size, Math.random() * size, rand(1, 3), rand(2, 7));
+        }
+      }
+
+      if (type === 'asphalt') {
+        for (let i = 0; i < 2200; i++) {
+          const v = Math.floor(rand(20, 72));
+          ctx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+          ctx.fillRect(Math.random() * size, Math.random() * size, rand(1, 3), rand(1, 3));
+        }
+      }
+
+      if (type === 'brick') {
+        ctx.strokeStyle = 'rgba(40,20,10,0.55)';
+        ctx.lineWidth = 3;
+        const h = 28;
+        const w = 56;
+        for (let y = 0; y < size + h; y += h) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(size, y);
+          ctx.stroke();
+          for (let x = (Math.floor(y / h) % 2) * -w / 2; x < size + w; x += w) {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y + h);
+            ctx.stroke();
+          }
+        }
+      }
+
+      if (type === 'concrete') {
+        for (let i = 0; i < 1800; i++) {
+          const v = Math.floor(rand(50, 105));
+          ctx.fillStyle = 'rgba(' + v + ',' + (v + 8) + ',' + (v + 28) + ',0.42)';
+          ctx.fillRect(Math.random() * size, Math.random() * size, rand(1, 5), rand(1, 5));
+        }
+      }
+
+      if (type === 'wood') {
+        for (let y = 0; y < size; y++) {
+          const wave = Math.sin(y * 0.12) * 18 + Math.sin(y * 0.035) * 28;
+          ctx.fillStyle = 'rgb(' + Math.floor(70 + wave * 0.3) + ',' + Math.floor(42 + wave * 0.18) + ',22)';
+          ctx.fillRect(0, y, size, 1);
+        }
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = IS_TOUCH ? 2 : 6;
+      return texture;
+    }
+
+    function initTexturesAndMaterials() {
+      textures.grass = makeTexture('#243d25', 'rgba(80,145,68,0.55)', 'grass');
+      textures.grass.repeat.set(24, 24);
+
+      textures.asphalt = makeTexture('#151515', '#333333', 'asphalt');
+      textures.asphalt.repeat.set(10, 2);
+
+      textures.brick = makeTexture('#c9872b', '#ffd06b', 'brick');
+      textures.brick.repeat.set(2.2, 2.2);
+
+      textures.concrete = makeTexture('#263764', '#526aa8', 'concrete');
+      textures.concrete.repeat.set(2.3, 2.3);
+
+      textures.wood = makeTexture('#5a3518', '#8a5528', 'wood');
+      textures.wood.repeat.set(1.2, 2.2);
+
+      materials.grass = new THREE.MeshStandardMaterial({ map: textures.grass, roughness: 0.95 });
+      materials.road = new THREE.MeshStandardMaterial({ map: textures.asphalt, roughness: 0.88 });
+      materials.mall = new THREE.MeshStandardMaterial({ map: textures.brick, roughness: 0.78 });
+      materials.prison = new THREE.MeshStandardMaterial({ map: textures.concrete, roughness: 0.75, metalness: 0.05 });
+      materials.wood = new THREE.MeshStandardMaterial({ map: textures.wood, roughness: 0.82 });
+      materials.glass = new THREE.MeshStandardMaterial({ color: 0x90d7ff, roughness: 0.18, metalness: 0.25, transparent: true, opacity: 0.58, emissive: 0x07385c });
+      materials.metal = new THREE.MeshStandardMaterial({ color: 0xcfd6df, roughness: 0.25, metalness: 0.85 });
+      materials.darkMetal = new THREE.MeshStandardMaterial({ color: 0x17191d, roughness: 0.38, metalness: 0.65 });
+      materials.gold = new THREE.MeshStandardMaterial({ color: 0xffcc33, roughness: 0.32, metalness: 0.5, emissive: 0x332400 });
+      materials.blood = new THREE.MeshBasicMaterial({ color: 0x790000, transparent: true, opacity: 0.68, side: THREE.DoubleSide });
+      materials.bloodParticle = new THREE.MeshBasicMaterial({ color: 0x990000 });
+      materials.spark = new THREE.MeshBasicMaterial({ color: 0xffdd55 });
+      materials.goldParticle = new THREE.MeshBasicMaterial({ color: 0xffdd33 });
+    }
+
+    function initLights() {
+      scene.add(new THREE.HemisphereLight(0xbfd7ff, 0x271a12, 1.05));
+
+      const sun = new THREE.DirectionalLight(0xffffff, 1.75);
+      sun.position.set(40, 65, 28);
+      sun.castShadow = !IS_TOUCH;
+      if (!IS_TOUCH) {
+        sun.shadow.mapSize.set(1024, 1024);
+        sun.shadow.camera.left = -120;
+        sun.shadow.camera.right = 120;
+        sun.shadow.camera.top = 120;
+        sun.shadow.camera.bottom = -120;
+        sun.shadow.camera.near = 1;
+        sun.shadow.camera.far = 210;
+      }
+      scene.add(sun);
+
+      addPointLight(0x3366ff, 2.2, 38, 35, 8, 35);
+      addPointLight(0xffcc44, 2.4, 42, -35, 8, -35);
+      addPointLight(0xff2200, 1.25, 26, 0, 4, 10);
+      if (!IS_TOUCH) {
+        addPointLight(0x66ffcc, 1.15, 32, -70, 7, 54);
+        addPointLight(0xff55ee, 1.15, 34, 68, 7, -62);
+      }
+    }
+
+    function addPointLight(color, intensity, distance, x, y, z) {
+      const light = new THREE.PointLight(color, intensity, distance);
+      light.position.set(x, y, z);
+      scene.add(light);
+      return light;
+    }
+
+    function initWorld() {
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(225, 225), materials.grass);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = !IS_TOUCH;
+      scene.add(ground);
+
+      createRoads();
+      createMall();
+      createPolicePrison();
+      createBank();
+      createBlacksmith();
+      createHospital();
+      createApartmentDistrict();
+      createNordicDecorations();
+
+      createCar(-8, -8, 0xff2222);
+      createCar(12, 6, 0xffcc00);
+      createCar(-25, 18, 0x33aaff);
+      createCar(24, -18, 0x44ff44);
+      createCar(-62, 4, 0xff66aa);
+      createCar(64, -15, 0xeeeeee);
+      createCar(42, 76, 0x111111);
+      createCar(-78, -58, 0x7cff33);
+    }
+
+    function createRoads() {
+      const roads = [
+        [225, 0.08, 13, 0, 0],
+        [13, 0.08, 225, 0, 0],
+        [225, 0.08, 10, 0, 62],
+        [225, 0.08, 10, 0, -62],
+        [10, 0.08, 225, 62, 0],
+        [10, 0.08, 225, -62, 0]
+      ];
+
+      roads.forEach(r => {
+        const road = new THREE.Mesh(new THREE.BoxGeometry(r[0], r[1], r[2]), materials.road);
+        road.position.set(r[3], 0.04, r[4]);
+        road.receiveShadow = false;
+        scene.add(road);
+      });
+
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0xffe66d });
+      for (let i = -100; i <= 100; i += 18) {
+        [[i, 0], [i, 62], [i, -62]].forEach(p => {
+          const line = new THREE.Mesh(new THREE.BoxGeometry(7, 0.03, 0.35), lineMat);
+          line.position.set(p[0], 0.11, p[1]);
+          scene.add(line);
+        });
+        [[0, i], [62, i], [-62, i]].forEach(p => {
+          const line = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.03, 7), lineMat);
+          line.position.set(p[0], 0.12, p[1]);
+          scene.add(line);
+        });
+      }
+    }
+
+    function createMall() {
+      createBox(31, 11, 29, -36, -34, materials.mall);
+      const roof = createBox(33, 1, 31, -36, -34, new THREE.MeshStandardMaterial({ color: 0x5a2f10, roughness: 0.72 }));
+      roof.position.y = 11.55;
+      createSign('MEGA MALL', 20, 3.2, -36, 13.15, -49.2, 0xffcc00, 0x111111);
+      const door = createBox(8.5, 4.6, 0.35, -36, -48.62, materials.glass);
+      door.position.y = 2.3;
+
+      for (let i = 0; i < 5; i++) {
+        const window = createBox(3.3, 2.25, 0.28, -47.2 + i * 5.7, -48.68, materials.glass);
+        window.position.y = 6.5;
+      }
+
+      for (let i = 0; i < 9; i++) {
+        createLootItem(-48 + i * 3.2, 0.9, -43 + (i % 3) * 5.2, i);
+      }
+    }
+
+    function createPolicePrison() {
+      createBox(32, 14, 30, 36, 34, materials.prison);
+      const roof = createBox(34, 1, 32, 36, 34, new THREE.MeshStandardMaterial({ color: 0x0b1024, roughness: 0.65 }));
+      roof.position.y = 14.8;
+      createSign('POLICE PRISON', 22, 3.1, 36, 13.15, 18.8, 0x0033cc, 0xffffff);
+
+      for (let i = 0; i < 9; i++) {
+        const bar = createBox(0.35, 8, 0.35, 23.5 + i * 3.1, 18.82, materials.metal);
+        bar.position.y = 4;
+      }
+
+      for (let i = 0; i < 4; i++) {
+        createBox(4.2, 18, 4.2, 14 + (i % 2) * 44, 12 + Math.floor(i / 2) * 44, new THREE.MeshStandardMaterial({ color: 0x101733, roughness: 0.75 }));
+      }
+
+      createFenceRectangle(12, 58, 10, 58);
+    }
+
+    function createBank() {
+      const bankMat = new THREE.MeshStandardMaterial({ color: 0xbec6cf, roughness: 0.52, metalness: 0.05 });
+      createBox(26, 12, 24, -72, 54, bankMat);
+      createBox(28, 1.2, 26, -72, 54, new THREE.MeshStandardMaterial({ color: 0x44515c, roughness: 0.55 })).position.y = 12.6;
+      createSign('NORTH BANK', 18, 2.8, -72, 13.6, 41.75, 0x155e35, 0xffffff);
+
+      for (let i = 0; i < 5; i++) {
+        const column = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 8, 12), materials.metal);
+        column.position.set(-82 + i * 5, 4, 41.8);
+        column.castShadow = !IS_TOUCH;
+        scene.add(column);
+      }
+
+      for (let i = 0; i < 5; i++) createLootItem(-80 + i * 4, 0.9, 53 + (i % 2) * 6, i + 20);
+    }
+
+    function createBlacksmith() {
+      createBox(25, 8, 22, 68, -62, materials.wood);
+      createBox(27, 3, 24, 68, -62, new THREE.MeshStandardMaterial({ color: 0x231818, roughness: 0.8 })).position.y = 9.3;
+      createSign('BLACKSMITH', 17, 2.8, 68, 10.8, -73.3, 0x55200a, 0xffd68a);
+      const forge = new THREE.Mesh(new THREE.BoxGeometry(4, 2, 4), new THREE.MeshStandardMaterial({ color: 0x3c2a23, roughness: 0.8 }));
+      forge.position.set(60, 1, -62);
+      forge.castShadow = !IS_TOUCH;
+      scene.add(forge);
+      addPointLight(0xff4d00, 1.75, 16, 60, 2.4, -62);
+    }
+
+    function createHospital() {
+      const mat = new THREE.MeshStandardMaterial({ color: 0xe6e8eb, roughness: 0.55 });
+      createBox(31, 10, 24, 72, 58, mat);
+      createSign('HEAL HALL', 18, 2.8, 72, 11.8, 45.7, 0xffffff, 0xd00000);
+      const crossV = createBox(2, 6, 0.35, 72, 45.42, new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+      crossV.position.y = 7;
+      const crossH = createBox(6, 2, 0.36, 72, 45.4, new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+      crossH.position.y = 7;
+    }
+
+    function createApartmentDistrict() {
+      const colors = [0x646b77, 0x394153, 0x78523e, 0x43515f, 0x6d5d48, 0x525a5f];
+      const positions = [
+        [-88, -82], [-66, -86], [-42, -88], [-88, -16], [-86, 82], [-46, 84],
+        [26, -88], [48, -88], [86, -88], [92, -30], [96, 12], [94, 88],
+        [14, 92], [-18, 94], [36, 92]
+      ];
+
+      positions.forEach((p, i) => {
+        const h = rand(8, IS_TOUCH ? 16 : 22);
+        createBox(rand(12, 19), h, rand(12, 20), p[0], p[1], new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: 0.7 }));
+      });
+    }
+
+    function createFenceRectangle(minX, maxX, minZ, maxZ) {
+      for (let x = minX; x <= maxX; x += 4.5) {
+        const front = createBox(0.18, 3.8, 0.18, x, minZ, materials.metal);
+        front.position.y = 1.9;
+        const back = createBox(0.18, 3.8, 0.18, x, maxZ, materials.metal);
+        back.position.y = 1.9;
+      }
+
+      for (let z = minZ; z <= maxZ; z += 4.5) {
+        const left = createBox(0.18, 3.8, 0.18, minX, z, materials.metal);
+        left.position.y = 1.9;
+        const right = createBox(0.18, 3.8, 0.18, maxX, z, materials.metal);
+        right.position.y = 1.9;
+      }
+    }
+
+    function createNordicDecorations() {
+      const treeCount = IS_TOUCH ? 24 : 40;
+      for (let i = 0; i < treeCount; i++) {
+        const angle = Math.random() * TAU;
+        const radius = rand(74, 108);
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const trunk = createBox(0.85, rand(4, 7), 0.85, x, z, materials.wood);
+        const leaves = new THREE.Mesh(
+          new THREE.ConeGeometry(rand(2.2, 3.8), rand(6, 10), 8),
+          new THREE.MeshStandardMaterial({ color: 0x12341d, roughness: 1 })
+        );
+        leaves.position.set(trunk.position.x, trunk.position.y + 4, trunk.position.z);
+        leaves.castShadow = !IS_TOUCH;
+        scene.add(leaves);
+      }
+
+      const rockCount = IS_TOUCH ? 14 : 26;
+      for (let i = 0; i < rockCount; i++) {
+        const rock = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(rand(0.9, 2.4), 0),
+          new THREE.MeshStandardMaterial({ color: 0x555a5e, roughness: 1 })
+        );
+        rock.position.set(rand(-104, 104), rand(0.4, 0.8), rand(-104, 104));
+        rock.scale.y = rand(0.45, 0.9);
+        rock.rotation.set(rand(0, 1), rand(0, TAU), rand(0, 1));
+        rock.castShadow = !IS_TOUCH;
+        scene.add(rock);
+      }
+    }
+
+    function createBox(w, h, d, x, z, materialOrColor) {
+      const material = typeof materialOrColor === 'number'
+        ? new THREE.MeshStandardMaterial({ color: materialOrColor, roughness: 0.82 })
+        : materialOrColor;
+
+      const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      box.position.set(x, h / 2, z);
+      box.castShadow = !IS_TOUCH && h > 2;
+      box.receiveShadow = !IS_TOUCH;
+      scene.add(box);
+      return box;
+    }
+
+    function createSign(text, w, h, x, y, z, bgColor, textColor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#' + bgColor.toString(16).padStart(6, '0');
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+      ctx.fillStyle = '#' + textColor.toString(16).padStart(6, '0');
+      ctx.font = '900 52px Segoe UI, Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = 8;
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide })
+      );
+      sign.position.set(x, y, z);
+      scene.add(sign);
+      return sign;
+    }
+
+    function createLootItem(x, y, z, i) {
+      const item = new THREE.Group();
+      const gem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.75, 0),
+        new THREE.MeshStandardMaterial({
+          color: i % 2 ? 0xff44dd : 0x44ddff,
+          emissive: i % 2 ? 0x661144 : 0x114466,
+          roughness: 0.18,
+          metalness: 0.35
+        })
+      );
+      gem.castShadow = !IS_TOUCH;
+      item.add(gem);
+      item.position.set(x, y, z);
+      item.userData.stolen = false;
+      scene.add(item);
+      lootItems.push(item);
+      return item;
+    }
+
+    function createCar(x, z, color) {
+      const car = new THREE.Group();
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(3.9, 1.15, 6.3),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.38, metalness: 0.22 })
+      );
+      body.position.y = 0.85;
+      body.castShadow = !IS_TOUCH;
+
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.15, 2.7), materials.darkMetal);
+      cabin.position.set(0, 1.65, -0.55);
+      cabin.castShadow = !IS_TOUCH;
+
+      const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.08, 1), materials.glass);
+      windshield.position.set(0, 2.25, -1.98);
+      windshield.rotation.x = -0.45;
+
+      const light1 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 0.2), new THREE.MeshBasicMaterial({ color: 0xffffaa }));
+      light1.position.set(-0.95, 0.92, -3.25);
+      const light2 = light1.clone();
+      light2.position.x = 0.95;
+
+      for (let i = 0; i < 4; i++) {
+        const wheel = new THREE.Mesh(geometryCache.wheel, new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.8 }));
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(i < 2 ? -2.02 : 2.02, 0.48, i % 2 ? -2.05 : 2.05);
+        car.add(wheel);
+      }
+
+      car.add(body, cabin, windshield, light1, light2);
+      car.position.set(x, 0, z);
+      car.rotation.y = rand(0, TAU);
+      scene.add(car);
+      cars.push(car);
+      return car;
+    }
+
+    function createCharacter(color, isPlayer = false) {
+      const g = new THREE.Group();
+
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.62,
+        metalness: isPlayer ? 0.12 : 0.02
+      });
+
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.52, 1.05, 5, 9), bodyMat);
+      body.position.y = 1.05;
+      body.castShadow = !IS_TOUCH;
+
+      const chest = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 0.85, 0.55),
+        new THREE.MeshStandardMaterial({ color: isPlayer ? 0x2348bd : 0x101f65, roughness: 0.55, metalness: 0.15 })
+      );
+      chest.position.y = 1.2;
+      chest.castShadow = !IS_TOUCH;
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.42, 14, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffdbac, roughness: 0.55 })
+      );
+      head.position.y = 1.95;
+      head.castShadow = !IS_TOUCH;
+
+      const hat = new THREE.Mesh(
+        new THREE.ConeGeometry(0.52, 0.55, 4),
+        new THREE.MeshStandardMaterial({ color: isPlayer ? 0xa8a8a8 : 0x002266, roughness: 0.35, metalness: 0.35 })
+      );
+      hat.position.y = 2.32;
+      hat.rotation.y = Math.PI / 4;
+      hat.castShadow = !IS_TOUCH;
+
+      const hornMat = new THREE.MeshStandardMaterial({ color: 0xe7d6aa, roughness: 0.55 });
+      const horn1 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.65, 7), hornMat);
+      horn1.position.set(-0.45, 2.28, 0);
+      horn1.rotation.z = 1.35;
+      const horn2 = horn1.clone();
+      horn2.position.x = 0.45;
+      horn2.rotation.z = -1.35;
+
+      const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.7, 3, 7), bodyMat);
+      leftArm.position.set(-0.7, 1.22, 0);
+      leftArm.rotation.z = 0.35;
+
+      const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.7, 3, 7), bodyMat);
+      rightArm.position.set(0.7, 1.22, 0);
+      rightArm.rotation.z = -0.45;
+
+      const leftLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.72, 3, 7), bodyMat);
+      leftLeg.position.set(-0.23, 0.42, 0);
+
+      const rightLeg = leftLeg.clone();
+      rightLeg.position.x = 0.23;
+
+      const sword = new THREE.Group();
+      const blade = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 1.9, 0.24),
+        new THREE.MeshStandardMaterial({ color: 0xe8f3ff, metalness: 0.9, roughness: 0.16, emissive: isPlayer ? 0x111822 : 0x000000 })
+      );
+      blade.position.y = 0.62;
+
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.45, 0.23), materials.wood);
+      handle.position.y = -0.65;
+
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.14, 0.14), materials.gold);
+      guard.position.y = -0.36;
+
+      sword.add(blade, handle, guard);
+      sword.position.set(0.77, 1.17, 0.25);
+      sword.rotation.z = -0.65;
+      sword.rotation.x = -0.35;
+
+      g.add(body, chest, head, hat, horn1, horn2, leftArm, rightArm, leftLeg, rightLeg, sword);
+      g.userData.sword = sword;
+      g.userData.leftLeg = leftLeg;
+      g.userData.rightLeg = rightLeg;
+      g.userData.leftArm = leftArm;
+      g.userData.rightArm = rightArm;
+      g.userData.anim = 0;
+      return g;
+    }
+
+    function initAbilitiesUI() {
+      abilities.forEach((ability, index) => {
+        const el = document.createElement('div');
+        el.className = 'ability';
+        el.innerHTML = '<div class="cooldown"></div><span><strong>' + ability.key + '</strong>' + ability.name + '</span><div class="mana-cost">' + ability.cost + '</div>';
+        ui.abilities.appendChild(el);
+        abilityEls.push(el.querySelector('.cooldown'));
+
+        const mobileButton = document.createElement('button');
+        mobileButton.className = 'spell-touch';
+        mobileButton.textContent = ability.short;
+        mobileButton.addEventListener('touchstart', e => {
+          e.preventDefault();
+          useAbility(index);
+        }, { passive: false });
+        ui.mobileSpells.appendChild(mobileButton);
+      });
+    }
+
+    function setupEvents() {
+      addEventListener('resize', () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.setPixelRatio(Math.min(devicePixelRatio, IS_TOUCH ? 1.15 : 1.45));
+      });
+
+      addEventListener('keydown', e => {
+        keys[e.code] = true;
+        if (gameState === 'PLAYING') {
+          if (e.code === 'Space' || e.code === 'Enter') performAttack();
+          if (e.code === 'KeyE') interact();
+          if (e.code.startsWith('Digit')) useAbility(parseInt(e.code.slice(5), 10) - 1);
+        }
+      });
+
+      addEventListener('keyup', e => {
+        keys[e.code] = false;
+      });
+
+      renderer.domElement.addEventListener('click', () => {
+        if (gameState === 'PLAYING' && document.pointerLockElement !== renderer.domElement && !IS_TOUCH) {
+          renderer.domElement.requestPointerLock();
+        }
+      });
+
+      document.addEventListener('pointerlockchange', () => {
+        ui.lookHint.textContent = document.pointerLockElement === renderer.domElement
+          ? 'Mouse locked: look freely in any direction. Press ESC to unlock.'
+          : 'Click to lock mouse. Look freely up/down/sideways.';
+      });
+
+      addEventListener('mousemove', e => {
+        if (gameState !== 'PLAYING') return;
+
+        if (document.pointerLockElement === renderer.domElement) {
+          rotateCamera(e.movementX, e.movementY);
+          return;
+        }
+
+        if (pointerLookActive && !IS_TOUCH) {
+          rotateCamera(e.clientX - lastPointerX, e.clientY - lastPointerY);
+          lastPointerX = e.clientX;
+          lastPointerY = e.clientY;
+        }
+      });
+
+      renderer.domElement.addEventListener('mousedown', e => {
+        if (gameState !== 'PLAYING') return;
+        pointerLookActive = true;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        if (e.button === 0) performAttack();
+      });
+
+      addEventListener('mouseup', () => {
+        pointerLookActive = false;
+      });
+
+      renderer.domElement.addEventListener('wheel', e => {
+        if (gameState !== 'PLAYING') return;
+        cameraDistance = clamp(cameraDistance + e.deltaY * 0.01, 6.5, 18);
+      }, { passive: true });
+
+      renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+
+      document.getElementById('startBtn').onclick = startGame;
+      document.getElementById('restartBtn').onclick = restartGame;
+      document.getElementById('attackBtn').addEventListener('touchstart', e => {
+        e.preventDefault();
+        performAttack();
+      }, { passive: false });
+      document.getElementById('interactBtn').addEventListener('touchstart', e => {
+        e.preventDefault();
+        interact();
+      }, { passive: false });
+
+      setupMobileJoystick();
+      setupMobileLook();
+    }
+
+    function rotateCamera(dx, dy) {
+      cameraYaw -= dx * (IS_TOUCH ? 0.008 : 0.0048);
+      cameraPitch = clamp(cameraPitch - dy * (IS_TOUCH ? 0.0065 : 0.0042), -1.15, 1.05);
+    }
+
+    function getLookDirection() {
+      return new THREE.Vector3(
+        Math.sin(cameraYaw) * Math.cos(cameraPitch),
+        Math.sin(cameraPitch),
+        Math.cos(cameraYaw) * Math.cos(cameraPitch)
+      ).normalize();
+    }
+
+    function setupMobileJoystick() {
+      const base = document.getElementById('joystickBase');
+      const knob = document.getElementById('joystickKnob');
+
+      base.addEventListener('touchstart', e => {
+        e.preventDefault();
+        const touch = e.changedTouches[0];
+        joystick.active = true;
+        joystick.id = touch.identifier;
+        updateJoystick(touch);
+      }, { passive: false });
+
+      base.addEventListener('touchmove', e => {
+        e.preventDefault();
+        for (const touch of e.changedTouches) {
+          if (touch.identifier === joystick.id) updateJoystick(touch);
+        }
+      }, { passive: false });
+
+      base.addEventListener('touchend', e => {
+        for (const touch of e.changedTouches) {
+          if (touch.identifier === joystick.id) {
+            joystick.active = false;
+            joystick.id = null;
+            joystick.x = 0;
+            joystick.y = 0;
+            knob.style.transform = 'translate(0px, 0px)';
+          }
+        }
+      });
+
+      function updateJoystick(touch) {
+        const rect = base.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = touch.clientX - cx;
+        let dy = touch.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        const max = rect.width * 0.34;
+
+        if (dist > max) {
+          dx = dx / dist * max;
+          dy = dy / dist * max;
+        }
+
+        joystick.x = dx / max;
+        joystick.y = dy / max;
+        knob.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+      }
+    }
+
+    function setupMobileLook() {
+      const pad = document.getElementById('lookPad');
+
+      pad.addEventListener('touchstart', e => {
+        if (gameState !== 'PLAYING') return;
+        e.preventDefault();
+        const touch = e.changedTouches[0];
+        lookTouch.active = true;
+        lookTouch.id = touch.identifier;
+        lookTouch.x = touch.clientX;
+        lookTouch.y = touch.clientY;
+      }, { passive: false });
+
+      pad.addEventListener('touchmove', e => {
+        if (gameState !== 'PLAYING') return;
+        e.preventDefault();
+
+        for (const touch of e.changedTouches) {
+          if (touch.identifier === lookTouch.id) {
+            rotateCamera(touch.clientX - lookTouch.x, touch.clientY - lookTouch.y);
+            lookTouch.x = touch.clientX;
+            lookTouch.y = touch.clientY;
+          }
+        }
+      }, { passive: false });
+
+      pad.addEventListener('touchend', e => {
+        for (const touch of e.changedTouches) {
+          if (touch.identifier === lookTouch.id) {
+            lookTouch.active = false;
+            lookTouch.id = null;
+          }
+        }
+      });
+    }
+
+    function startGame() {
+      ui.start.classList.add('hidden');
+      ui.hud.classList.remove('hidden');
+      gameState = 'PLAYING';
+      resetGame();
+      showMessage('FREE LOOK ENABLED!');
+    }
+
+    function restartGame() {
+      location.reload();
+    }
+
+    function resetGame() {
+      enemies.splice(0).forEach(e => scene.remove(e.mesh));
+      particles.splice(0).forEach(p => scene.remove(p.mesh));
+      spellProjectiles.splice(0).forEach(p => scene.remove(p.mesh));
+      bloodDecals.splice(0).forEach(d => scene.remove(d));
+      lootItems.forEach(item => {
+        item.visible = true;
+        item.userData.stolen = false;
+      });
+
+      player.health = MAX_HEALTH;
+      player.mana = MAX_MANA;
+      player.attackCd = 0;
+      player.inv = 0;
+      player.mesh.visible = true;
+      player.mesh.position.set(0, 0, 10);
+      player.mesh.rotation.y = 0;
+
+      driveMode = false;
+      currentCar = null;
+      wave = 1;
+      loot = 0;
+      stolenItems = 0;
+      killedGuards = 0;
+      spellCasts = 0;
+      spellKills = 0;
+      carsStolen = 0;
+      driveDistance = 0;
+      missionIndex = 0;
+      visitedMall = false;
+      visitedPrison = false;
+      visitedBank = false;
+      visitedBlacksmith = false;
+      cameraYaw = 0;
+      cameraPitch = 0.08;
+      cameraDistance = 10.5;
+      cameraShake = 0;
+      rageTimer = 0;
+      cachedMissionText = '';
+      abilities.forEach(a => a.left = 0);
+      spawnGuards();
+      updateMission(true);
+      updateUI(0);
+    }
+
+    function spawnGuards() {
+      const count = Math.min(5 + wave * 2, IS_TOUCH ? 14 : 20);
+      for (let i = 0; i < count; i++) {
+        const e = createCharacter(0x003399, false);
+        const spawnZones = [
+          [36, 34], [-36, -34], [-72, 54], [68, -62], [72, 58],
+          [rand(-86, 86), rand(-86, 86)]
+        ];
+        const zone = spawnZones[Math.floor(Math.random() * spawnZones.length)];
+        e.position.set(zone[0] + rand(-16, 16), 0, zone[1] + rand(-16, 16));
+        scene.add(e);
+        enemies.push({
+          mesh: e,
+          health: 72 + wave * 24,
+          maxHealth: 72 + wave * 24,
+          attackCd: rand(0.2, 1),
+          speed: rand(4.9, 6.5) + wave * 0.22,
+          hitFlash: 0,
+          slow: 0,
+          magicKill: false
+        });
+      }
+    }
+
+    function performAttack() {
+      if (gameState !== 'PLAYING' || driveMode || player.attackCd > 0) return;
+      player.attackCd = rageTimer > 0 ? 0.14 : 0.22;
+      attackFlash = 0.22;
+
+      const horizontalDir = new THREE.Vector3(Math.sin(cameraYaw), 0, Math.cos(cameraYaw));
+      player.mesh.rotation.y = cameraYaw;
+
+      const swipe = new THREE.Mesh(
+        new THREE.RingGeometry(0.8, ATTACK_RANGE, 36, 1, 0, Math.PI),
+        new THREE.MeshBasicMaterial({ color: rageTimer > 0 ? 0xff2211 : 0xffcc00, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false })
+      );
+      swipe.position.copy(player.mesh.position);
+      swipe.position.y = 1.02;
+      swipe.rotation.x = Math.PI / 2;
+      swipe.rotation.z = -cameraYaw + Math.PI / 2;
+      scene.add(swipe);
+      setTimeout(() => scene.remove(swipe), 90);
+
+      spawnSwordSpark(player.mesh.position.clone().add(horizontalDir.clone().multiplyScalar(2.3)).add(new THREE.Vector3(0, 1.1, 0)), 8);
+      let hitSomething = false;
+
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const enemy = enemies[i];
+        const toEnemy = enemy.mesh.position.clone().sub(player.mesh.position);
+        const dist = toEnemy.length();
+        const aimDot = horizontalDir.dot(toEnemy.clone().normalize());
+
+        if (dist < ATTACK_RANGE + 1.4 && aimDot > -0.08) {
+          damageEnemy(enemy, 92 * (rageTimer > 0 ? 1.7 : 1), toEnemy.normalize(), false);
+          hitSomething = true;
+          if (enemy.health <= 0) killEnemy(i, false);
+        }
+      }
+
+      if (hitSomething) {
+        showMessage('BLOODY HIT!');
+        ui.aim.style.transform = 'scale(1.2)';
+        setTimeout(() => ui.aim.style.transform = 'scale(1)', 80);
+      }
+    }
+
+    function damageEnemy(enemy, amount, direction, magicKill) {
+      enemy.health -= amount;
+      enemy.hitFlash = 0.12;
+      enemy.mesh.position.addScaledVector(direction, 1.2);
+      spawnBlood(enemy.mesh.position.clone().add(new THREE.Vector3(0, 1.25, 0)), IS_TOUCH ? 18 : 34);
+      createBloodPool(enemy.mesh.position);
+      cameraShake += 0.14;
+      enemy.magicKill = magicKill;
+    }
+
+    function killEnemy(index, magicKill = false) {
+      const enemy = enemies[index];
+      spawnBlood(enemy.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), IS_TOUCH ? 28 : 52);
+      createBloodPool(enemy.mesh.position, true);
+      scene.remove(enemy.mesh);
+      enemies.splice(index, 1);
+      killedGuards++;
+      if (magicKill || enemy.magicKill) spellKills++;
+      loot += 25;
+      player.health = clamp(player.health + 7, 0, MAX_HEALTH);
+      player.mana = clamp(player.mana + 5, 0, MAX_MANA);
+      cameraShake += 0.25;
+
+      if (enemies.length === 0) {
+        wave++;
+        player.health = clamp(player.health + 48, 0, MAX_HEALTH);
+        player.mana = MAX_MANA;
+        spawnGuards();
+        showMessage('POLICE BACKUP!');
+      }
+
+      updateMission(true);
+    }
+
+    function useAbility(index) {
+      const ability = abilities[index];
+      if (!ability || gameState !== 'PLAYING') return;
+      if (driveMode) {
+        showMessage('EXIT CAR TO CAST!');
+        return;
+      }
+      if (ability.left > 0) return;
+      if (player.mana < ability.cost) {
+        showMessage('NOT ENOUGH MANA!');
+        return;
+      }
+
+      player.mana -= ability.cost;
+      ability.left = ability.cooldown;
+      spellCasts++;
+      ability.cast();
+      updateMission(true);
+    }
+
+    function castFireball() {
+      const dir = getLookDirection();
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 9), new THREE.MeshBasicMaterial({ color: 0xff4d00 }));
+      mesh.position.copy(player.mesh.position).add(new THREE.Vector3(0, 1.45, 0)).addScaledVector(dir, 1.4);
+      scene.add(mesh);
+      spellProjectiles.push({ mesh, vel: dir.multiplyScalar(34), life: 2.2, damage: 120, color: 0xff4d00, radius: 1.9 });
+      spawnSwordSpark(mesh.position, 10);
+      showMessage('FIREBALL!');
+    }
+
+    function castLightning() {
+      const dir = new THREE.Vector3(Math.sin(cameraYaw), 0, Math.cos(cameraYaw));
+      let best = null;
+      let bestScore = -999;
+
+      enemies.forEach(enemy => {
+        const to = enemy.mesh.position.clone().sub(player.mesh.position);
+        const dist = to.length();
+        const dot = dir.dot(to.clone().normalize());
+        const score = dot * 4 - dist * 0.04;
+        if (dist < 50 && dot > 0.18 && score > bestScore) {
+          best = enemy;
+          bestScore = score;
+        }
+      });
+
+      const target = best ? best.mesh.position.clone() : player.mesh.position.clone().addScaledVector(dir, 26);
+      const bolt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.12, 0.35, 24, 7),
+        new THREE.MeshBasicMaterial({ color: 0xcceeff, transparent: true, opacity: 0.9 })
+      );
+      bolt.position.copy(target).add(new THREE.Vector3(0, 12, 0));
+      scene.add(bolt);
+      setTimeout(() => scene.remove(bolt), 120);
+
+      explode(target.clone().add(new THREE.Vector3(0, 1, 0)), 0xbbeeff, IS_TOUCH ? 18 : 34);
+      createMagicRing(target, 0x99ddff, 4.2);
+      cameraShake += 0.38;
+
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const enemy = enemies[i];
+        if (enemy.mesh.position.distanceTo(target) < 6.2) {
+          damageEnemy(enemy, 145, enemy.mesh.position.clone().sub(target).normalize(), true);
+          if (enemy.health <= 0) killEnemy(i, true);
+        }
+      }
+
+      showMessage('LIGHTNING STRIKE!');
+    }
+
+    function castIceNova() {
+      const center = player.mesh.position.clone();
+      createMagicRing(center, 0x88ddff, 8.5);
+      explode(center.clone().add(new THREE.Vector3(0, 0.7, 0)), 0x88ddff, IS_TOUCH ? 22 : 42);
+      cameraShake += 0.28;
+
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const enemy = enemies[i];
+        const dist = enemy.mesh.position.distanceTo(center);
+        if (dist < 9.5) {
+          enemy.slow = 4;
+          damageEnemy(enemy, 78, enemy.mesh.position.clone().sub(center).normalize(), true);
+          if (enemy.health <= 0) killEnemy(i, true);
+        }
+      }
+
+      showMessage('ICE NOVA!');
+    }
+
+    function castRage() {
+      rageTimer = 8;
+      player.health = clamp(player.health + 35, 0, MAX_HEALTH);
+      explode(player.mesh.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xff1a00, IS_TOUCH ? 18 : 34);
+      createMagicRing(player.mesh.position, 0xff2200, 5.5);
+      showMessage('BERSERKER RAGE!');
+    }
+
+    function castHeal() {
+      player.health = clamp(player.health + 85, 0, MAX_HEALTH);
+      createMagicRing(player.mesh.position, 0x44ff88, 4.8);
+      explode(player.mesh.position.clone().add(new THREE.Vector3(0, 1, 0)), 0x44ff88, IS_TOUCH ? 14 : 26);
+      showMessage('HEAL RUNE!');
+    }
+
+    function castGroundSmash() {
+      const center = player.mesh.position.clone();
+      createMagicRing(center, 0xffbb22, 10.5);
+      explode(center.clone().add(new THREE.Vector3(0, 0.45, 0)), 0xffbb22, IS_TOUCH ? 26 : 48);
+      cameraShake += 0.75;
+
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const enemy = enemies[i];
+        const dist = enemy.mesh.position.distanceTo(center);
+        if (dist < 11.5) {
+          const damage = 165 * (1 - dist / 14);
+          damageEnemy(enemy, damage, enemy.mesh.position.clone().sub(center).normalize(), true);
+          if (enemy.health <= 0) killEnemy(i, true);
+        }
+      }
+
+      showMessage('GROUND SMASH!');
+    }
+
+    function updateSpellProjectiles(dt) {
+      for (let i = spellProjectiles.length - 1; i >= 0; i--) {
+        const p = spellProjectiles[i];
+        p.life -= dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.mesh.rotation.x += dt * 8;
+        p.mesh.rotation.y += dt * 6;
+
+        if (!IS_TOUCH && Math.random() < 0.65) {
+          spawnParticle(p.mesh.position, p.color, 0.09, 0.32, new THREE.Vector3(rand(-1, 1), rand(-0.1, 1), rand(-1, 1)), 6, 'sphere');
+        }
+
+        let remove = p.life <= 0 || p.mesh.position.y < -3 || p.mesh.position.y > 80;
+
+        for (let j = enemies.length - 1; j >= 0; j--) {
+          const enemy = enemies[j];
+          if (!remove && enemy.mesh.position.distanceTo(p.mesh.position) < p.radius + 1.0) {
+            damageEnemy(enemy, p.damage, p.vel.clone().normalize(), true);
+            explode(p.mesh.position, p.color, IS_TOUCH ? 18 : 34);
+            createMagicRing(p.mesh.position, p.color, 4);
+            cameraShake += 0.35;
+            if (enemy.health <= 0) killEnemy(j, true);
+            remove = true;
+          }
+        }
+
+        if (remove) {
+          scene.remove(p.mesh);
+          spellProjectiles.splice(i, 1);
+        }
+      }
+    }
+
+    function interact() {
+      if (gameState !== 'PLAYING') return;
+
+      if (driveMode) {
+        exitCar();
+        return;
+      }
+
+      const nearbyCar = getNearbyCar();
+      if (nearbyCar) {
+        enterCar(nearbyCar);
+        return;
+      }
+
+      const nearbyLoot = getNearbyLoot();
+      if (nearbyLoot) {
+        stealLoot(nearbyLoot);
+        return;
+      }
+
+      const mallCenter = new THREE.Vector3(-36, 0, -34);
+      if (player.mesh.position.distanceTo(mallCenter) < 20) showMessage('FIND GLOWING ITEMS!');
+    }
+
+    function getNearbyCar() {
+      let best = null;
+      let bestDist = 999;
+      cars.forEach(car => {
+        const d = car.position.distanceTo(player.mesh.position);
+        if (d < 6.8 && d < bestDist) {
+          best = car;
+          bestDist = d;
+        }
+      });
+      return best;
+    }
+
+    function getNearbyLoot() {
+      let best = null;
+      let bestDist = 999;
+      lootItems.forEach(item => {
+        if (item.userData.stolen || !item.visible) return;
+        const d = item.position.distanceTo(player.mesh.position);
+        if (d < 4.6 && d < bestDist) {
+          best = item;
+          bestDist = d;
+        }
+      });
+      return best;
+    }
+
+    function stealLoot(item) {
+      item.userData.stolen = true;
+      item.visible = false;
+      stolenItems++;
+      loot += 100;
+      showMessage('LOOT STOLEN +$100');
+      spawnGold(item.position.clone().add(new THREE.Vector3(0, 1, 0)));
+      updateMission(true);
+    }
+
+    function enterCar(car) {
+      driveMode = true;
+      currentCar = car;
+      player.mesh.visible = false;
+      player.mesh.position.copy(car.position);
+      cameraYaw = car.rotation.y;
+      carsStolen++;
+      showMessage('CAR STOLEN!');
+      updateMission(true);
+    }
+
+    function exitCar() {
+      if (!currentCar) return;
+      driveMode = false;
+      player.mesh.visible = true;
+      const exitOffset = new THREE.Vector3(Math.cos(currentCar.rotation.y) * 3.1, 0, -Math.sin(currentCar.rotation.y) * 3.1);
+      player.mesh.position.copy(currentCar.position).add(exitOffset);
+      currentCar = null;
+      showMessage('BACK TO SWORDS!');
+    }
+
+    function updateMission(force = false) {
+      if (missionIndex >= missions.length) {
+        if (cachedMissionText !== 'MISSION COMPLETE: KEEP RAIDING THE HUGE CITY') {
+          cachedMissionText = 'MISSION COMPLETE: KEEP RAIDING THE HUGE CITY';
+          ui.task.textContent = cachedMissionText;
+        }
+        return;
+      }
+
+      const mission = missions[missionIndex];
+      const progress = clamp(mission.progress(), 0, mission.target);
+      const text = 'MISSION: ' + mission.text + ' (' + progress + '/' + mission.target + ')';
+
+      if (force || text !== cachedMissionText) {
+        cachedMissionText = text;
+        ui.task.textContent = text;
+      }
+
+      if (progress >= mission.target) {
+        missionIndex++;
+        loot += 150;
+        player.health = clamp(player.health + 35, 0, MAX_HEALTH);
+        player.mana = clamp(player.mana + 45, 0, MAX_MANA);
+        showMessage('MISSION COMPLETE +$150!');
+        updateMission(true);
+      }
+    }
+
+    function update(dt) {
+      if (gameState !== 'PLAYING') return;
+
+      updateInput(dt);
+      updateLocationVisits();
+      updateEnemies(dt);
+      updateSpellProjectiles(dt);
+      updateParticles(dt);
+      updateCamera(dt);
+      updatePrompts();
+      updateUI(dt);
+
+      if (player.attackCd > 0) player.attackCd -= dt;
+      if (player.inv > 0) player.inv -= dt;
+      if (rageTimer > 0) rageTimer -= dt;
+      player.mana = clamp(player.mana + dt * 9, 0, MAX_MANA);
+      abilities.forEach(a => a.left = Math.max(0, a.left - dt));
+
+      if (messageTimer > 0) {
+        messageTimer -= dt;
+        ui.msg.style.opacity = 1;
+      } else {
+        ui.msg.style.opacity = 0;
+      }
+
+      attackFlash = Math.max(0, attackFlash - dt);
+      cameraShake = Math.max(0, cameraShake - dt * 1.8);
+
+      if (player.health <= 0) {
+        player.health = 0;
+        gameState = 'OVER';
+        ui.over.classList.remove('hidden');
+        if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
+      }
+    }
+
+    function updateInput(dt) {
+      let sideInput = 0;
+      let forwardInput = 0;
+
+      if (keys.KeyW || keys.ArrowUp) forwardInput += 1;
+      if (keys.KeyS || keys.ArrowDown) forwardInput -= 1;
+      if (keys.KeyA || keys.ArrowLeft) sideInput -= 1;
+      if (keys.KeyD || keys.ArrowRight) sideInput += 1;
+
+      if (joystick.active) {
+        sideInput = joystick.x;
+        forwardInput = -joystick.y;
+      }
+
+      const cameraForward = new THREE.Vector3(Math.sin(cameraYaw), 0, Math.cos(cameraYaw));
+      const cameraRight = new THREE.Vector3(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
+      const move = new THREE.Vector3();
+      move.addScaledVector(cameraForward, forwardInput);
+      move.addScaledVector(cameraRight, sideInput);
+
+      const active = driveMode && currentCar ? currentCar : player.mesh;
+      const speed = (driveMode ? CAR_SPEED : PLAYER_SPEED) * (rageTimer > 0 && !driveMode ? 1.22 : 1);
+
+      if (move.lengthSq() > 0.02) {
+        move.normalize();
+        const before = active.position.clone();
+        active.position.addScaledVector(move, speed * dt);
+        active.position.x = clamp(active.position.x, -WORLD_LIMIT, WORLD_LIMIT);
+        active.position.z = clamp(active.position.z, -WORLD_LIMIT, WORLD_LIMIT);
+
+        const movementYaw = Math.atan2(move.x, move.z);
+
+        if (driveMode && currentCar) {
+          currentCar.rotation.y = lerpAngle(currentCar.rotation.y, movementYaw, Math.min(1, dt * 9));
+          player.mesh.position.copy(currentCar.position);
+          driveDistance += before.distanceTo(currentCar.position);
+          ramEnemies(move);
+        } else {
+          player.mesh.rotation.y = lerpAngle(player.mesh.rotation.y, movementYaw, Math.min(1, dt * 14));
+        }
+      } else if (!driveMode) {
+        player.mesh.rotation.y = lerpAngle(player.mesh.rotation.y, cameraYaw, Math.min(1, dt * 10));
+      }
+
+      if (driveMode && currentCar && move.lengthSq() <= 0.02) {
+        currentCar.rotation.y = lerpAngle(currentCar.rotation.y, cameraYaw, Math.min(1, dt * 4));
+      }
+
+      animateCharacter(player.mesh, Math.min(move.length(), 1), dt);
+
+      const sword = player.mesh.userData.sword;
+      if (sword) {
+        sword.rotation.z = -0.65 + Math.sin(performance.now() * 0.048) * attackFlash * 5.4;
+        sword.rotation.x = -0.35 - attackFlash * 1.4;
+      }
+    }
+
+    function updateLocationVisits() {
+      const pos = player.mesh.position;
+      let changed = false;
+
+      if (!visitedMall && pos.distanceTo(new THREE.Vector3(-36, 0, -34)) < 25) { visitedMall = true; changed = true; }
+      if (!visitedPrison && pos.distanceTo(new THREE.Vector3(36, 0, 34)) < 28) { visitedPrison = true; changed = true; }
+      if (!visitedBank && pos.distanceTo(new THREE.Vector3(-72, 0, 54)) < 25) { visitedBank = true; changed = true; }
+      if (!visitedBlacksmith && pos.distanceTo(new THREE.Vector3(68, 0, -62)) < 24) { visitedBlacksmith = true; changed = true; }
+
+      if (changed) updateMission(true);
+    }
+
+    function ramEnemies(move) {
+      if (!currentCar) return;
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const enemy = enemies[i];
+        const d = enemy.mesh.position.distanceTo(currentCar.position);
+        if (d < 3.8) {
+          enemy.health -= 185;
+          enemy.mesh.position.addScaledVector(move, 4.8);
+          spawnBlood(enemy.mesh.position.clone().add(new THREE.Vector3(0, 1, 0)), IS_TOUCH ? 24 : 44);
+          createBloodPool(enemy.mesh.position, true);
+          cameraShake += 0.4;
+          if (enemy.health <= 0) killEnemy(i, false);
+        }
+      }
+    }
+
+    function updateEnemies(dt) {
+      const target = driveMode && currentCar ? currentCar.position : player.mesh.position;
+
+      enemies.forEach(enemy => {
+        enemy.attackCd -= dt;
+        enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
+        enemy.slow = Math.max(0, enemy.slow - dt);
+
+        const toPlayer = target.clone().sub(enemy.mesh.position);
+        const dist = toPlayer.length();
+
+        if (dist > 1.55) {
+          const dir = toPlayer.normalize();
+          enemy.mesh.position.addScaledVector(dir, enemy.speed * (enemy.slow > 0 ? 0.45 : 1) * dt);
+          enemy.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+          animateCharacter(enemy.mesh, 1, dt);
+        } else if (enemy.attackCd <= 0 && player.inv <= 0 && !driveMode) {
+          enemy.attackCd = rand(0.75, 1.2);
+          player.health -= 18 + wave * 2;
+          player.inv = 0.25;
+          spawnBlood(player.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), IS_TOUCH ? 12 : 22);
+          createBloodPool(player.mesh.position);
+          cameraShake += 0.3;
+        }
+
+        if (enemy.hitFlash > 0) {
+          enemy.mesh.scale.setScalar(1.07);
+        } else if (enemy.slow > 0) {
+          enemy.mesh.scale.lerp(new THREE.Vector3(0.96, 1.02, 0.96), 0.18);
+        } else {
+          enemy.mesh.scale.lerp(new THREE.Vector3(1, 1, 1), 0.18);
+        }
+      });
+    }
+
+    function animateCharacter(mesh, speed, dt) {
+      mesh.userData.anim += dt * (speed > 0.05 ? 11 : 3);
+      const walk = Math.sin(mesh.userData.anim) * 0.32 * clamp(speed, 0, 1);
+      if (mesh.userData.leftLeg) mesh.userData.leftLeg.rotation.x = walk;
+      if (mesh.userData.rightLeg) mesh.userData.rightLeg.rotation.x = -walk;
+      if (mesh.userData.leftArm) mesh.userData.leftArm.rotation.x = -walk * 0.45;
+      if (mesh.userData.rightArm) mesh.userData.rightArm.rotation.x = walk * 0.45;
+      if (rageTimer > 0 && mesh === player.mesh) mesh.scale.setScalar(1.04 + Math.sin(performance.now() * 0.012) * 0.025);
+      else if (mesh === player.mesh) mesh.scale.lerp(new THREE.Vector3(1, 1, 1), 0.12);
+    }
+
+    function updateParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        p.vel.y -= p.gravity * dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+
+        if (p.mesh.material) {
+          p.mesh.material.transparent = true;
+          p.mesh.material.opacity = clamp(p.life / p.maxLife, 0, 1);
+        }
+
+        if (p.life <= 0 || p.mesh.position.y < -1) {
+          scene.remove(p.mesh);
+          particles.splice(i, 1);
+        }
+      }
+
+      lootItems.forEach((item, i) => {
+        if (!item.visible) return;
+        item.rotation.y += dt * 2.3;
+        item.position.y = 0.9 + Math.sin(performance.now() * 0.003 + i) * 0.18;
+      });
+    }
+
+    function updateCamera(dt) {
+      const target = (driveMode && currentCar ? currentCar.position : player.mesh.position).clone().add(new THREE.Vector3(0, driveMode ? 1.9 : 1.55, 0));
+      const lookDir = getLookDirection();
+
+      const desired = target.clone().addScaledVector(lookDir, -cameraDistance);
+      desired.y = Math.max(1.25, desired.y);
+
+      camera.position.lerp(desired, 1 - Math.pow(0.0006, dt));
+
+      if (cameraShake > 0) {
+        camera.position.x += rand(-cameraShake, cameraShake);
+        camera.position.y += rand(-cameraShake, cameraShake) * 0.45;
+      }
+
+      const lookAt = target.clone().addScaledVector(lookDir, driveMode ? 9 : 7);
+      camera.lookAt(lookAt);
+    }
+
+    function updatePrompts() {
+      if (driveMode) {
+        ui.prompt.style.display = 'block';
+        ui.prompt.textContent = 'PRESS E / STEAL BUTTON TO EXIT CAR';
+        return;
+      }
+
+      const car = getNearbyCar();
+      if (car) {
+        ui.prompt.style.display = 'block';
+        ui.prompt.textContent = 'PRESS E / STEAL BUTTON TO STEAL CAR';
+        return;
+      }
+
+      const item = getNearbyLoot();
+      if (item) {
+        ui.prompt.style.display = 'block';
+        ui.prompt.textContent = 'PRESS E / STEAL BUTTON TO STEAL LOOT';
+        return;
+      }
+
+      ui.prompt.style.display = 'none';
+    }
+
+    function updateUI(dt) {
+      ui.health.style.width = clamp(player.health / MAX_HEALTH * 100, 0, 100) + '%';
+      ui.healthText.textContent = 'HEALTH ' + Math.ceil(player.health);
+      ui.mana.style.width = clamp(player.mana / MAX_MANA * 100, 0, 100) + '%';
+      ui.manaText.textContent = 'MANA ' + Math.ceil(player.mana);
+      ui.loot.style.width = clamp(loot / 1200 * 100, 0, 100) + '%';
+      ui.lootText.textContent = 'LOOT $' + loot;
+      ui.wave.textContent = wave;
+      ui.enemy.textContent = enemies.length;
+
+      abilities.forEach((a, i) => {
+        if (abilityEls[i]) abilityEls[i].style.transform = 'scaleY(' + clamp(a.left / a.cooldown, 0, 1) + ')';
+      });
+
+      fpsFrames++;
+      fpsTimer += dt;
+      if (fpsTimer >= 0.5) {
+        ui.fps.textContent = Math.round(fpsFrames / fpsTimer);
+        fpsFrames = 0;
+        fpsTimer = 0;
+      }
+    }
+
+    function showMessage(text) {
+      ui.msg.textContent = text;
+      messageTimer = 1.35;
+    }
+
+    function spawnParticle(pos, color, size, life, vel, gravity, kind = 'sphere') {
+      let mesh;
+      if (kind === 'box') {
+        mesh = new THREE.Mesh(geometryCache.spark, color === 0xffdd33 ? materials.goldParticle : materials.spark);
+        mesh.scale.setScalar(size * 5);
+      } else {
+        mesh = new THREE.Mesh(geometryCache.blood, new THREE.MeshBasicMaterial({ color }));
+        mesh.scale.setScalar(size / 0.12);
+      }
+
+      mesh.position.copy(pos);
+      scene.add(mesh);
+
+      particles.push({ mesh, vel, life, maxLife: life, gravity });
+
+      const maxParticles = IS_TOUCH ? 180 : 320;
+      while (particles.length > maxParticles) {
+        const old = particles.shift();
+        if (old) scene.remove(old.mesh);
+      }
+    }
+
+    function spawnBlood(pos, count) {
+      const capped = Math.min(count, IS_TOUCH ? 30 : 60);
+      for (let i = 0; i < capped; i++) {
+        spawnParticle(
+          pos,
+          Math.random() < 0.72 ? 0xb00000 : 0x650000,
+          rand(0.055, 0.21),
+          rand(0.45, 1.05),
+          new THREE.Vector3(rand(-7.5, 7.5), rand(2.2, 9.5), rand(-7.5, 7.5)),
+          18
+        );
+      }
+    }
+
+    function spawnSwordSpark(pos, count) {
+      for (let i = 0; i < count; i++) {
+        spawnParticle(
+          pos,
+          0xffdd55,
+          rand(0.08, 0.16),
+          rand(0.16, 0.34),
+          new THREE.Vector3(rand(-6, 6), rand(1.2, 5), rand(-6, 6)),
+          11,
+          'box'
+        );
+      }
+    }
+
+    function spawnGold(pos) {
+      for (let i = 0; i < (IS_TOUCH ? 12 : 22); i++) {
+        spawnParticle(
+          pos,
+          0xffdd33,
+          0.16,
+          rand(0.45, 0.9),
+          new THREE.Vector3(rand(-4.5, 4.5), rand(2, 7), rand(-4.5, 4.5)),
+          13,
+          'box'
+        );
+      }
+    }
+
+    function explode(pos, color, count) {
+      for (let i = 0; i < count; i++) {
+        const vel = new THREE.Vector3(rand(-1, 1), rand(-0.2, 1), rand(-1, 1)).normalize().multiplyScalar(rand(3, 10));
+        spawnParticle(pos, color, rand(0.06, 0.16), rand(0.35, 0.85), vel, 11);
+      }
+    }
+
+    function createBloodPool(pos, big = false) {
+      const pool = new THREE.Mesh(
+        new THREE.CircleGeometry(big ? rand(1.25, 2.4) : rand(0.55, 1.35), 14),
+        materials.blood.clone()
+      );
+      pool.position.set(pos.x + rand(-0.5, 0.5), 0.075, pos.z + rand(-0.5, 0.5));
+      pool.rotation.x = -Math.PI / 2;
+      pool.rotation.z = rand(0, TAU);
+      scene.add(pool);
+      bloodDecals.push(pool);
+
+      const maxDecals = IS_TOUCH ? 35 : 70;
+      if (bloodDecals.length > maxDecals) {
+        scene.remove(bloodDecals.shift());
+      }
+    }
+
+    function createMagicRing(pos, color, radius) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.28, 0.045, 6, 42),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 })
+      );
+      ring.position.copy(pos);
+      ring.position.y = 0.12;
+      ring.rotation.x = Math.PI / 2;
+      ring.scale.setScalar(0.2);
+      scene.add(ring);
+
+      particles.push({
+        mesh: ring,
+        vel: new THREE.Vector3(),
+        life: 0.55,
+        maxLife: 0.55,
+        gravity: 0
+      });
+
+      const start = performance.now();
+      const grow = () => {
+        if (!scene.children.includes(ring)) return;
+        const t = Math.min(1, (performance.now() - start) / 450);
+        ring.scale.setScalar(0.2 + radius * t);
+        ring.material.opacity = 0.85 * (1 - t);
+        if (t < 1) requestAnimationFrame(grow);
+      };
+      grow();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      update(Math.min(clock.getDelta(), 0.04));
+      renderer.render(scene, camera);
+    }
+  </script>
+</body>
+  </html>
